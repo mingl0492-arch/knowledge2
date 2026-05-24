@@ -1,0 +1,50 @@
+知识结构管理器 - 便携版干净源码包 v2
+
+本包特点：
+1. 便携版数据结构：EXE 同级目录下自动创建 data/knowledge.db 和 data/assets。
+2. 复制整个软件文件夹到另一台电脑即可迁移软件和数据。
+3. 已加入课程删除功能。
+4. 已修复打包后弹出黑色控制台窗口的问题。
+5. 已修复图片保存：图片保存到 data/assets，数据库只保存图片路径。
+6. 已移除 package-lock.json，避免 GitHub Actions 使用被污染的内部 npm 地址。
+7. GitHub Actions 使用 Node.js 20、官方 npm registry，并自动重试 npm install。
+
+上传新仓库步骤：
+1. 新建 GitHub 仓库，README / .gitignore / License 都不要勾选。
+2. 解压本 zip。
+3. 进入解压后的文件夹内部，上传里面的所有文件和文件夹。
+4. 必须确保仓库根目录有：
+   - package.json
+   - src
+   - src-tauri
+   - .github/workflows/build-windows-exe.yml
+
+隐藏 .github 文件夹容易漏传的解决方法：
+方法 A：Windows 文件资源管理器打开“查看 → 显示 → 隐藏的项目”，然后再全选上传。
+方法 B：如果 Actions 里没有出现 Build Windows EXE，就在 GitHub 网页执行：
+   Add file → Create new file
+   文件名填：.github/workflows/build-windows-exe.yml
+   然后打开本包里的 GITHUB_ACTIONS_BUILD_WINDOWS_EXE.yml，把内容全部复制进去，Commit changes。
+
+构建：
+1. 打开 Actions。
+2. 进入 Build Windows EXE。
+3. 点击 Run workflow。
+4. 成功后下载 Artifacts 里的 knowledge-map-portable-direct-exe。
+5. 解压后得到 knowledge-map-portable.exe 和 data/README.txt。
+6. 第一次运行后会在 EXE 同级 data 目录生成 knowledge.db 和 assets。
+
+迁移到另一台电脑：
+复制整个文件夹，例如：
+knowledge-map/
+├── knowledge-map-portable.exe
+└── data/
+    ├── knowledge.db
+    └── assets/
+
+不要只复制 exe，否则数据和图片不会一起带走。
+
+
+## 本版新增
+- 课程区支持删除课程。
+- 章节区支持删除章节，删除章节会同步删除该章节下的知识块、标签和连线。
