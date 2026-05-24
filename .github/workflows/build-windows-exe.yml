@@ -1,0 +1,78 @@
+name: Build Windows EXE
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Install dependencies
+        shell: powershell
+        run: |
+          $ErrorActionPreference = "Continue"
+          npm config set registry https://registry.npmjs.org/
+          npm config set fund false
+          npm config set audit false
+          npm cache clean --force
+
+          for ($i = 1; $i -le 3; $i++) {
+            Write-Host "npm dependency install attempt $i of 3"
+            npm install --no-audit --no-fund --legacy-peer-deps
+            $code = $LASTEXITCODE
+            if ($code -eq 0) {
+              Write-Host "npm dependencies installed successfully"
+              exit 0
+            }
+            Write-Host "npm install failed with code $code. Cleaning cache and retrying..."
+            npm cache clean --force
+            Start-Sleep -Seconds (10 * $i)
+          }
+
+          Write-Error "npm dependencies failed to install after 3 attempts"
+          exit 1
+
+      - name: Build Tauri app
+        run: npm run tauri:build
+
+      - name: Prepare portable direct EXE
+        shell: powershell
+        run: |
+          New-Item -ItemType Directory -Force -Path release | Out-Null
+          $exe = Get-ChildItem -Path "src-tauri\target\release" -Filter "*.exe" -File | Where-Object { $_.Name -notlike "*setup*" } | Select-Object -First 1
+          if ($null -eq $exe) {
+            Write-Error "No generated exe file found"
+            exit 1
+          }
+          Copy-Item -Path $exe.FullName -Destination "release\knowledge-map-portable.exe" -Force
+          New-Item -ItemType Directory -Force -Path "release\data" | Out-Null
+          Set-Content -Path "release\data\README.txt" -Value "Portable data folder. knowledge.db and assets will be created here after first run. Copy this whole folder when moving computers." -Encoding UTF8
+
+      - name: Upload portable direct EXE
+        uses: actions/upload-artifact@v4
+        with:
+          name: knowledge-map-portable-direct-exe
+          path: |
+            release/knowledge-map-portable.exe
+            release/data/README.txt
+
+      - name: Upload installer bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: knowledge-map-windows-installer
+          path: src-tauri/target/release/bundle/**
+          if-no-files-found: warn
